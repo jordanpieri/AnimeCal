@@ -75,6 +75,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { language, date } = req.query;
       const targetDate = date ? new Date(date as string) : new Date();
       
+      // If no episodes exist, trigger sync to get mock data
+      const allEpisodes = await storage.getEpisodes();
+      if (allEpisodes.length === 0) {
+        console.log("No episodes found, triggering sync...");
+        await scheduler.manualSync();
+      }
+      
       let episodes;
       if (language && language !== "all") {
         episodes = await storage.getEpisodesByLanguage(language as string, targetDate);

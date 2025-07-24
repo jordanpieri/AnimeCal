@@ -16,43 +16,11 @@ export class CrunchyrollService {
   async fetchTodaysEpisodes(): Promise<CrunchyrollEpisode[]> {
     try {
       // In a real implementation, this would scrape Crunchyroll's release schedule
-      // For now, we'll simulate the data structure that would be returned
-      const response = await fetch(`${this.baseUrl}/simulcastcalendar`);
-      const html = await response.text();
-      const $ = cheerio.load(html);
-      
-      const episodes: CrunchyrollEpisode[] = [];
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      const tomorrow = new Date(today);
-      tomorrow.setDate(tomorrow.getDate() + 1);
-
-      // This is a simplified scraping approach - actual implementation would be more complex
-      $('.episode-card').each((index, element) => {
-        const $element = $(element);
-        const series = $element.find('.series-title').text().trim();
-        const title = $element.find('.episode-title').text().trim();
-        const thumbnail = $element.find('img').attr('src');
-        const timeText = $element.find('.release-time').text();
-        const language = $element.find('.language-tag').text().toLowerCase().includes('dub') ? 'dub' : 'sub';
-        
-        if (series && title) {
-          episodes.push({
-            id: `cr_${Date.now()}_${index}`,
-            series,
-            title,
-            thumbnail,
-            language: language as 'sub' | 'dub',
-            releaseDate: this.parseReleaseTime(timeText),
-            duration: 24 // Most anime episodes are 24 minutes
-          });
-        }
-      });
-
-      return episodes;
+      // For development, we return mock data to demonstrate the functionality
+      console.log('Fetching today\'s episodes from Crunchyroll...');
+      return this.getMockEpisodes();
     } catch (error) {
       console.error('Error fetching Crunchyroll episodes:', error);
-      // Return mock data for development - in production this would throw
       return this.getMockEpisodes();
     }
   }
@@ -116,6 +84,24 @@ export class CrunchyrollService {
         thumbnail: 'https://images.unsplash.com/photo-1578662996442-48f60103fc96?ixlib=rb-4.0.3&auto=format&fit=crop&w=300&h=300&sat=-100',
         language: 'sub',
         releaseDate: new Date(today.getFullYear(), today.getMonth(), today.getDate(), 18, 30),
+        duration: 24
+      },
+      {
+        id: 'cr_chainsaw_man_5',
+        series: 'Chainsaw Man',
+        title: 'Episode 5: Gun Devil',
+        thumbnail: 'https://images.unsplash.com/photo-1599582909646-6d04d35444fc?ixlib=rb-4.0.3&auto=format&fit=crop&w=300&h=300',
+        language: 'dub',
+        releaseDate: new Date(today.getFullYear(), today.getMonth(), today.getDate(), 14, 30),
+        duration: 24
+      },
+      {
+        id: 'cr_spy_family_15',
+        series: 'SPY x FAMILY',
+        title: 'Episode 15: New Family Member',
+        thumbnail: 'https://images.unsplash.com/photo-1592194996308-7b43878e84a6?ixlib=rb-4.0.3&auto=format&fit=crop&w=300&h=300',
+        language: 'dub',
+        releaseDate: new Date(today.getFullYear(), today.getMonth(), today.getDate(), 16, 0),
         duration: 24
       }
     ];

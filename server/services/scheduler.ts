@@ -41,7 +41,9 @@ export class SchedulerService {
     try {
       // Fetch today's episodes from Crunchyroll
       const crunchyrollEpisodes = await this.crunchyrollService.fetchTodaysEpisodes();
+      console.log(`Fetched ${crunchyrollEpisodes.length} episodes from Crunchyroll`);
       
+      let createdCount = 0;
       for (const crEpisode of crunchyrollEpisodes) {
         // Check if episode already exists
         const existingEpisode = await storage.getEpisodeBycrunchyrollId(crEpisode.id);
@@ -52,20 +54,25 @@ export class SchedulerService {
             crunchyrollId: crEpisode.id,
             series: crEpisode.series,
             title: crEpisode.title,
-            thumbnail: crEpisode.thumbnail,
+            thumbnail: crEpisode.thumbnail || null,
             language: crEpisode.language,
             releaseDate: crEpisode.releaseDate,
-            duration: crEpisode.duration,
+            duration: crEpisode.duration || null,
             addedToCalendar: false,
             calendarEventId: null,
           });
 
+          console.log(`Created episode: ${episode.series} - ${episode.title}`);
+          createdCount++;
+
           // Auto-add to calendar for users with auto-add enabled
           await this.autoAddToCalendars(episode);
+        } else {
+          console.log(`Episode already exists: ${crEpisode.series} - ${crEpisode.title}`);
         }
       }
 
-      console.log(`Synced ${crunchyrollEpisodes.length} episodes`);
+      console.log(`Synced ${createdCount} new episodes out of ${crunchyrollEpisodes.length} total`);
     } catch (error) {
       console.error('Error syncing daily episodes:', error);
     }

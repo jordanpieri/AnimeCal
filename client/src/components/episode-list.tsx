@@ -31,7 +31,18 @@ export function EpisodeList({ languageFilter, onLanguageChange }: EpisodeListPro
   const [isRefreshing, setIsRefreshing] = useState(false);
 
   const { data: episodes = [], isLoading } = useQuery<Episode[]>({
-    queryKey: ["/api/episodes", { language: languageFilter }],
+    queryKey: ["/api/episodes", languageFilter],
+    queryFn: async () => {
+      const params = new URLSearchParams();
+      if (languageFilter !== "all") {
+        params.append("language", languageFilter);
+      }
+      const response = await fetch(`/api/episodes?${params.toString()}`);
+      if (!response.ok) {
+        throw new Error('Failed to fetch episodes');
+      }
+      return response.json();
+    },
   });
 
   const syncMutation = useMutation({
@@ -129,11 +140,12 @@ export function EpisodeList({ languageFilter, onLanguageChange }: EpisodeListPro
             </div>
             <Button 
               size="sm" 
+              variant="ghost"
               onClick={handleRefresh}
               disabled={isRefreshing || syncMutation.isPending}
+              className="p-2"
             >
-              <RotateCcw className={`mr-1 h-4 w-4 ${isRefreshing || syncMutation.isPending ? 'animate-spin' : ''}`} />
-              Refresh
+              <RotateCcw className={`h-4 w-4 ${isRefreshing || syncMutation.isPending ? 'animate-spin' : ''}`} />
             </Button>
           </div>
         </div>

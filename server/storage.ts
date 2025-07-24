@@ -1,4 +1,6 @@
 import { users, episodes, userSettings, type User, type InsertUser, type Episode, type InsertEpisode, type UserSettings, type InsertUserSettings } from "@shared/schema";
+import { db } from "./db";
+import { eq, and, gte, lt } from "drizzle-orm";
 
 export interface IStorage {
   // User operations
@@ -26,133 +28,124 @@ export interface IStorage {
   getTrackedSeriesCount(userId: number): Promise<number>;
 }
 
-export class MemStorage implements IStorage {
-  private users: Map<number, User>;
-  private episodes: Map<number, Episode>;
-  private userSettings: Map<number, UserSettings>;
-  private currentUserId: number;
-  private currentEpisodeId: number;
-  private currentSettingsId: number;
-
-  constructor() {
-    this.users = new Map();
-    this.episodes = new Map();
-    this.userSettings = new Map();
-    this.currentUserId = 1;
-    this.currentEpisodeId = 1;
-    this.currentSettingsId = 1;
-  }
-
+export class DatabaseStorage implements IStorage {
   async getUser(id: number): Promise<User | undefined> {
-    return this.users.get(id);
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user || undefined;
   }
 
   async getUserByEmail(email: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(user => user.email === email);
+    const [user] = await db.select().from(users).where(eq(users.email, email));
+    return user || undefined;
   }
 
   async createUser(insertUser: InsertUser): Promise<User> {
-    const id = this.currentUserId++;
-    const user: User = { 
-      ...insertUser, 
-      id, 
-      createdAt: new Date()
-    };
-    this.users.set(id, user);
+    const [user] = await db
+      .insert(users)
+      .values(insertUser)
+      .returning();
     return user;
   }
 
   async updateUser(id: number, updates: Partial<InsertUser>): Promise<User | undefined> {
-    const user = this.users.get(id);
-    if (!user) return undefined;
-    
-    const updatedUser = { ...user, ...updates };
-    this.users.set(id, updatedUser);
-    return updatedUser;
+    const [user] = await db
+      .update(users)
+      .set(updates)
+      .where(eq(users.id, id))
+      .returning();
+    return user || undefined;
   }
 
   async getEpisodes(date?: Date): Promise<Episode[]> {
-    const allEpisodes = Array.from(this.episodes.values());
-    if (!date) return allEpisodes;
+    if (!date) {
+      return await db.select().from(episodes);
+    }
     
     const targetDate = new Date(date);
     targetDate.setHours(0, 0, 0, 0);
     const nextDay = new Date(targetDate);
     nextDay.setDate(nextDay.getDate() + 1);
     
-    return allEpisodes.filter(episode => {
-      const episodeDate = new Date(episode.releaseDate);
-      return episodeDate >= targetDate && episodeDate < nextDay;
-    });
+    return await db.select()
+      .from(episodes)
+      .where(and(
+        gte(episodes.releaseDate, targetDate),
+        lt(episodes.releaseDate, nextDay)
+      ));
   }
 
   async getEpisodeById(id: number): Promise<Episode | undefined> {
-    return this.episodes.get(id);
+    const [episode] = await db.select().from(episodes).where(eq(episodes.id, id));
+    return episode || undefined;
   }
 
   async getEpisodeBycrunchyrollId(crunchyrollId: string): Promise<Episode | undefined> {
-    return Array.from(this.episodes.values()).find(episode => episode.crunchyrollId === crunchyrollId);
+    const [episode] = await db.select().from(episodes).where(eq(episodes.crunchyrollId, crunchyrollId));
+    return episode || undefined;
   }
 
   async createEpisode(insertEpisode: InsertEpisode): Promise<Episode> {
-    const id = this.currentEpisodeId++;
-    const episode: Episode = { 
-      ...insertEpisode, 
-      id, 
-      createdAt: new Date()
-    };
-    this.episodes.set(id, episode);
+    const [episode] = await db
+      .insert(episodes)
+      .values(insertEpisode)
+      .returning();
     return episode;
   }
 
   async updateEpisode(id: number, updates: Partial<InsertEpisode>): Promise<Episode | undefined> {
-    const episode = this.episodes.get(id);
-    if (!episode) return undefined;
-    
-    const updatedEpisode = { ...episode, ...updates };
-    this.episodes.set(id, updatedEpisode);
-    return updatedEpisode;
+    const [episode] = await db
+      .update(episodes)
+      .set(updates)
+      .where(eq(episodes.id, id))
+      .returning();
+    return episode || undefined;
   }
 
   async getEpisodesByLanguage(language: string, date?: Date): Promise<Episode[]> {
-    const episodes = await this.getEpisodes(date);
-    if (language === "both") return episodes;
-    return episodes.filter(episode => episode.language === language);
+    const episodeList = await this.getEpisodes(date);
+    if (language === "both") return episodeList;
+    return episodeList.filter(episode => episode.language === language);
   }
 
   async getUserSettings(userId: number): Promise<UserSettings | undefined> {
-    return Array.from(this.userSettings.values()).find(settings => settings.userId === userId);
+    const [settings] = await db.select().from(userSettings).where(eq(userSettings.userId, userId));
+    return settings || undefined;
   }
 
   async createUserSettings(insertSettings: InsertUserSettings): Promise<UserSettings> {
-    const id = this.currentSettingsId++;
-    const settings: UserSettings = { ...insertSettings, id };
-    this.userSettings.set(id, settings);
+    const [settings] = await db
+      .insert(userSettings)
+      .values(insertSettings)
+      .returning();
     return settings;
   }
 
   async updateUserSettings(userId: number, updates: Partial<InsertUserSettings>): Promise<UserSettings | undefined> {
-    const settings = Array.from(this.userSettings.values()).find(s => s.userId === userId);
-    if (!settings) return undefined;
-    
-    const updatedSettings = { ...settings, ...updates };
-    this.userSettings.set(settings.id, updatedSettings);
-    return updatedSettings;
+    const [settings] = await db
+      .update(userSettings)
+      .set(updates)
+      .where(eq(userSettings.userId, userId))
+      .returning();
+    return settings || undefined;
   }
 
   async getWeeklyEpisodeCount(): Promise<number> {
     const weekAgo = new Date();
     weekAgo.setDate(weekAgo.getDate() - 7);
     
-    return Array.from(this.episodes.values()).filter(episode => 
-      new Date(episode.releaseDate) >= weekAgo
-    ).length;
+    const result = await db.select()
+      .from(episodes)
+      .where(gte(episodes.releaseDate, weekAgo));
+    
+    return result.length;
   }
 
   async getAddedEpisodeCount(): Promise<number> {
-    return Array.from(this.episodes.values()).filter(episode => 
-      episode.addedToCalendar
-    ).length;
+    const result = await db.select()
+      .from(episodes)
+      .where(eq(episodes.addedToCalendar, true));
+    
+    return result.length;
   }
 
   async getTrackedSeriesCount(userId: number): Promise<number> {
@@ -161,4 +154,4 @@ export class MemStorage implements IStorage {
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();

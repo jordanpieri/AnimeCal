@@ -23,10 +23,11 @@ Preferred communication style: Simple, everyday language.
 - **Runtime**: Node.js with TypeScript
 - **Framework**: Express.js for REST API
 - **Database**: PostgreSQL with Drizzle ORM
-- **Database Provider**: Neon serverless PostgreSQL
+- **Database Provider**: Replit PostgreSQL instance
 - **Session Management**: Express sessions with PostgreSQL storage
 - **Authentication**: Google OAuth 2.0 integration
 - **Task Scheduling**: Node-cron for automated episode syncing
+- **Storage**: DatabaseStorage class with full CRUD operations
 
 ### Key Components
 

@@ -172,44 +172,40 @@ export function EpisodeList({ languageFilter, onLanguageChange }: EpisodeListPro
                     </div>
                   )}
                 </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-start justify-between">
-                    <div>
-                      <h3 className="text-sm font-semibold text-gray-900 truncate">{episode.series}</h3>
-                      <p className="text-sm text-gray-600 mt-1">{episode.title}</p>
-                      <div className="flex items-center space-x-3 mt-2">
-                        <Badge variant="secondary" className="bg-blue-100 text-blue-800">
-                          {episode.language.toUpperCase()}
-                        </Badge>
-                        <span className="text-xs text-gray-500">
-                          {formatReleaseTime(episode.releaseDate)}
-                        </span>
-                        {episode.duration && (
-                          <span className="text-xs text-gray-500">{episode.duration} min</span>
-                        )}
-                      </div>
-                    </div>
-                    <div className="flex items-center space-x-2 ml-4">
-                      {episode.addedToCalendar ? (
-                        <Button variant="ghost" size="sm" className="p-2 text-success bg-green-50">
-                          <Check className="h-4 w-4" />
-                        </Button>
-                      ) : (
-                        <Button 
-                          variant="ghost" 
-                          size="sm" 
-                          className="p-2 text-gray-400 hover:text-success hover:bg-green-50"
-                          onClick={() => handleAddToCalendar(episode.id)}
-                          disabled={addToCalendarMutation.isPending}
-                        >
-                          <CalendarPlus className="h-4 w-4" />
-                        </Button>
-                      )}
-                      <Button variant="ghost" size="sm" className="p-2 text-gray-400 hover:text-accent hover:bg-orange-50">
-                        <Bell className="h-4 w-4" />
-                      </Button>
-                    </div>
+                <div className="flex-1 min-w-0 mr-4">
+                  <h3 className="text-sm font-semibold text-gray-900 truncate">{episode.series}</h3>
+                  <p className="text-sm text-gray-600 mt-1 truncate">{episode.title}</p>
+                  <div className="flex items-center space-x-3 mt-2 flex-wrap">
+                    <Badge variant="secondary" className="bg-blue-100 text-blue-800 flex-shrink-0">
+                      {episode.language.toUpperCase()}
+                    </Badge>
+                    <span className="text-xs text-gray-500 flex-shrink-0">
+                      {formatReleaseTime(episode.releaseDate)}
+                    </span>
+                    {episode.duration && (
+                      <span className="text-xs text-gray-500 flex-shrink-0">{episode.duration} min</span>
+                    )}
                   </div>
+                </div>
+                <div className="flex items-center space-x-2 flex-shrink-0">
+                  {episode.addedToCalendar ? (
+                    <Button variant="ghost" size="sm" className="p-2 text-success bg-green-50">
+                      <Check className="h-4 w-4" />
+                    </Button>
+                  ) : (
+                    <Button 
+                      variant="ghost" 
+                      size="sm" 
+                      className="p-2 text-gray-400 hover:text-success hover:bg-green-50"
+                      onClick={() => handleAddToCalendar(episode.id)}
+                      disabled={addToCalendarMutation.isPending}
+                    >
+                      <CalendarPlus className="h-4 w-4" />
+                    </Button>
+                  )}
+                  <Button variant="ghost" size="sm" className="p-2 text-gray-400 hover:text-accent hover:bg-orange-50">
+                    <Bell className="h-4 w-4" />
+                  </Button>
                 </div>
               </div>
             ))
